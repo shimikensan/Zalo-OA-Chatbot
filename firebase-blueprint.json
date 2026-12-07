@@ -1,0 +1,368 @@
+{
+  "entities": {
+    "SalonService": {
+      "title": "SalonService",
+      "description": "Dịch vụ Nail, Hair hoặc Combo được đồng bộ với Zalo OA Chatbot.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Tên dịch vụ"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["nail", "hair", "combo"],
+          "description": "Nhóm dịch vụ"
+        },
+        "durationMin": {
+          "type": "number",
+          "description": "Thời lượng thực hiện (phút)"
+        },
+        "price": {
+          "type": "number",
+          "description": "Giá niêm yết (VNĐ)"
+        },
+        "commissionRate": {
+          "type": "number",
+          "description": "Phần trăm hoa hồng thợ"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Mô tả dịch vụ cho Zalo OA tư vấn"
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Trạng thái hiển thị cho Zalo Bot"
+        }
+      },
+      "required": ["name", "category", "durationMin", "price", "commissionRate", "description", "isActive"]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Nhân sự kỹ thuật viên Nail, Hair, Lễ tân hoặc Quản lý.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Họ và tên nhân viên"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["nail_artist", "hair_stylist", "receptionist", "manager"],
+          "description": "Vai trò công việc"
+        },
+        "phone": {
+          "type": "string",
+          "pattern": "^[0-9]{9,11}$",
+          "maxLength": 15,
+          "description": "Số điện thoại nhân viên"
+        },
+        "specialty": {
+          "type": "string",
+          "enum": ["nail", "hair", "both"],
+          "description": "Chuyên môn chính"
+        },
+        "workShift": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Ca làm việc trong ngày"
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Trạng thái làm việc"
+        },
+        "avatarColor": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "maxLength": 7,
+          "description": "Mã màu hiển thị trên lịch biểu"
+        }
+      },
+      "required": ["name", "role", "phone", "specialty", "workShift", "isActive", "avatarColor"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Hồ sơ khách hàng định danh theo SĐT 10 số và Zalo User ID.",
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Họ và tên khách hàng"
+        },
+        "phone": {
+          "type": "string",
+          "pattern": "^[0-9]{9,11}$",
+          "maxLength": 15,
+          "description": "Số điện thoại chuẩn hóa"
+        },
+        "zaloUserId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "ID người dùng Zalo OA (tùy chọn)"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Ghi chú kỹ thuật, sở thích, dị ứng"
+        },
+        "totalVisits": {
+          "type": "number",
+          "description": "Tổng số lượt ghé"
+        },
+        "totalSpent": {
+          "type": "number",
+          "description": "Tổng chi tiêu (VNĐ)"
+        },
+        "lastVisitAt": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Ngày ghé gần nhất (YYYY-MM-DD)"
+        }
+      },
+      "required": ["fullName", "phone", "notes", "totalVisits", "totalSpent", "lastVisitAt"]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "Lịch hẹn từ quầy, hotline hoặc Zalo OA Chatbot.",
+      "type": "object",
+      "properties": {
+        "customerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128,
+          "description": "ID khách hàng"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Tên khách hàng"
+        },
+        "customerPhone": {
+          "type": "string",
+          "pattern": "^[0-9]{9,11}$",
+          "maxLength": 15,
+          "description": "Số điện thoại khách hàng"
+        },
+        "serviceId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128,
+          "description": "ID dịch vụ"
+        },
+        "serviceName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Tên dịch vụ"
+        },
+        "serviceCategory": {
+          "type": "string",
+          "enum": ["nail", "hair", "combo"],
+          "description": "Nhóm dịch vụ"
+        },
+        "staffId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128,
+          "description": "ID kỹ thuật viên"
+        },
+        "staffName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Tên kỹ thuật viên"
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "maxLength": 10,
+          "description": "Ngày hẹn YYYY-MM-DD"
+        },
+        "startTime": {
+          "type": "string",
+          "pattern": "^[0-9]{2}:[0-9]{2}$",
+          "maxLength": 5,
+          "description": "Giờ bắt đầu HH:mm"
+        },
+        "endTime": {
+          "type": "string",
+          "pattern": "^[0-9]{2}:[0-9]{2}$",
+          "maxLength": 5,
+          "description": "Giờ kết thúc HH:mm"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["booked", "confirmed", "in_service", "completed", "cancelled"],
+          "description": "Trạng thái lịch hẹn"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["walk_in", "zalo_oa", "hotline"],
+          "description": "Nguồn đặt lịch"
+        },
+        "price": {
+          "type": "number",
+          "description": "Giá dịch vụ (VNĐ)"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["cash", "transfer", "card", "unpaid"],
+          "description": "Phương thức thanh toán"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Ghi chú lịch hẹn"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời gian tạo máy chủ"
+        }
+      },
+      "required": [
+        "customerId",
+        "customerName",
+        "customerPhone",
+        "serviceId",
+        "serviceName",
+        "serviceCategory",
+        "staffId",
+        "staffName",
+        "date",
+        "startTime",
+        "endTime",
+        "status",
+        "source",
+        "price",
+        "paymentMethod",
+        "notes",
+        "createdAt"
+      ]
+    },
+    "SalonSettings": {
+      "title": "SalonSettings",
+      "description": "Cấu hình chung của cửa hàng LUNA Nail & Hair Studio.",
+      "type": "object",
+      "properties": {
+        "salonName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Tên salon"
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 250,
+          "description": "Địa chỉ cửa hàng"
+        },
+        "hotline": {
+          "type": "string",
+          "maxLength": 25,
+          "description": "Số hotline"
+        },
+        "openTime": {
+          "type": "string",
+          "pattern": "^[0-9]{2}:[0-9]{2}$",
+          "maxLength": 5,
+          "description": "Giờ mở cửa"
+        },
+        "closeTime": {
+          "type": "string",
+          "pattern": "^[0-9]{2}:[0-9]{2}$",
+          "maxLength": 5,
+          "description": "Giờ đóng cửa"
+        },
+        "slotIntervalMin": {
+          "type": "number",
+          "description": "Khoảng thời gian mỗi slot (phút)"
+        },
+        "zaloOaConnected": {
+          "type": "boolean",
+          "description": "Trạng thái kết nối Zalo OA"
+        }
+      },
+      "required": ["salonName", "address", "hotline", "openTime", "closeTime", "slotIntervalMin", "zaloOaConnected"]
+    },
+    "SalonUser": {
+      "title": "SalonUser",
+      "description": "Thông tin tài khoản nhân sự đăng nhập hệ thống.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128,
+          "description": "Firebase Auth UID"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Email tài khoản"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Tên hiển thị"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["manager", "receptionist"],
+          "description": "Phân quyền trong ứng dụng"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role"]
+    },
+    "AdminEntry": {
+      "title": "AdminEntry",
+      "description": "Danh sách UID quản trị viên cấp cao.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Email quản trị viên"
+        }
+      },
+      "required": ["email"]
+    }
+  },
+  "firestore": {
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/SalonService" },
+      "description": "Danh sách dịch vụ Nail/Hair/Combo"
+    },
+    "/staff/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Danh sách kỹ thuật viên & nhân sự"
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Hồ sơ khách hàng & ghi chú kỹ thuật"
+    },
+    "/appointments/{appointmentId}": {
+      "schema": { "$ref": "#/entities/Appointment" },
+      "description": "Lịch hẹn đồng bộ giữa lễ tân và Zalo OA"
+    },
+    "/salon_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SalonSettings" },
+      "description": "Cấu hình chung của salon (document 'main')"
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/SalonUser" },
+      "description": "Tài khoản phân quyền nhân viên"
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminEntry" },
+      "description": "Danh sách quản trị viên"
+    }
+  }
+}

@@ -1,20 +1,69 @@
-import { signInWithEmailAndPassword } from 'firebase/auth';
-import { ArrowRight, KeyRound, Mail, ShieldCheck, Sparkles, UserCheck } from 'lucide-react';
+import { signInWithEmailAndPassword, signInWithPopup } from 'firebase/auth';
+import {
+  ArrowRight,
+  KeyRound,
+  Mail,
+  ShieldCheck,
+  Sparkles,
+  UserCheck,
+} from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { auth, isFirebaseReady } from '../lib/firebase';
+import { auth, googleProvider, isFirebaseReady } from '../lib/firebase';
+import { salonService } from '../services/salonService';
 import type { AppRole, AuthSession } from '../types/salon';
 
 interface LoginPageProps {
   onDemoLogin: (role: AppRole) => void;
   onFirebaseSuccess: (session: AuthSession) => void;
+  externalError?: string;
 }
 
-export function LoginPage({ onDemoLogin, onFirebaseSuccess }: LoginPageProps) {
+export function LoginPage({
+  onDemoLogin,
+  onFirebaseSuccess,
+  externalError,
+}: LoginPageProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState('');
+  const [showEmailForm, setShowEmailForm] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
+
+  const handleGoogleSignIn = async () => {
+    setError('');
+    if (!isFirebaseReady || !auth) {
+      setError('Firebase chưa được cấu hình. Vui lòng dùng chế độ Demo bên dưới.');
+      return;
+    }
+
+    setGoogleLoading(true);
+    try {
+      const cred = await signInWithPopup(auth, googleProvider);
+      const user = cred.user;
+      const role = await salonService.resolveAuthorizedRole(user.uid, user.email);
+      if (!role) {
+        setError(
+          `Tài khoản ${user.email || user.uid} chưa được cấp quyền truy cập dữ liệu tiệm LUNA Studio. Vui lòng liên hệ Quản trị viên hoặc trải nghiệm chế độ Demo.`
+        );
+        return;
+      }
+      onFirebaseSuccess({
+        uid: user.uid,
+        email: user.email || '',
+        displayName:
+          user.displayName || (role === 'manager' ? 'Chủ tiệm LUNA' : 'Lễ tân LUNA'),
+        role,
+        isDemo: false,
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Đăng nhập Google thất bại.';
+      setError(`Không thể đăng nhập Google: ${msg}`);
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
 
   const handleEmailSignIn = async (e: FormEvent) => {
     e.preventDefault();
@@ -22,7 +71,7 @@ export function LoginPage({ onDemoLogin, onFirebaseSuccess }: LoginPageProps) {
 
     if (!isFirebaseReady || !auth) {
       setError(
-        'Chưa cấu hình biến môi trường Firebase (VITE_FIREBASE_*). Vui lòng chọn nút vào nhanh chế độ Demo bên dưới để trải nghiệm ngay.'
+        'Chưa cấu hình Firebase. Vui lòng chọn nút vào nhanh chế độ Demo bên dưới để trải nghiệm ngay.'
       );
       return;
     }
@@ -35,24 +84,33 @@ export function LoginPage({ onDemoLogin, onFirebaseSuccess }: LoginPageProps) {
     setLoading(true);
     try {
       const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
-      const userEmail = cred.user.email || email.trim();
-      const inferredRole: AppRole = userEmail.toLowerCase().includes('letan')
-        ? 'receptionist'
-        : 'manager';
+      const user = cred.user;
+      const role = await salonService.resolveAuthorizedRole(user.uid, user.email);
+      if (!role) {
+        setError(
+          `Tài khoản ${user.email || user.uid} chưa được cấp quyền nhân sự LUNA Studio.`
+        );
+        return;
+      }
       onFirebaseSuccess({
-        uid: cred.user.uid,
-        email: userEmail,
-        displayName: cred.user.displayName || (inferredRole === 'manager' ? 'Chủ tiệm LUNA' : 'Lễ tân LUNA'),
-        role: inferredRole,
+        uid: user.uid,
+        email: user.email || email.trim(),
+        displayName:
+          user.displayName || (role === 'manager' ? 'Chủ tiệm LUNA' : 'Lễ tân LUNA'),
+        role,
         isDemo: false,
       });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Đăng nhập thất bại.';
-      setError(`Không thể đăng nhập Firebase Auth: ${msg}`);
+      setError(
+        `Không thể đăng nhập bằng Email/Mật khẩu (${msg}). Gợi ý: hãy sử dụng nút "Đăng nhập bằng Google" phía trên.`
+      );
     } finally {
       setLoading(false);
     }
   };
+
+  const displayError = error || externalError;
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] flex flex-col lg:flex-row">
@@ -86,10 +144,10 @@ export function LoginPage({ onDemoLogin, onFirebaseSuccess }: LoginPageProps) {
               Quản trị vận hành tinh tế cho tiệm Nail &amp; Hair hiện đại.
             </h1>
             <p className="text-sm text-white/85 leading-relaxed">
-              Đồng bộ lịch hẹn thời gian thực từ quầy lễ tân &amp; Chatbot Zalo OA, kiểm soát hoa hồng thợ và phân tích kinh doanh bằng Trợ lý AI.
+              Đồng bộ lịch hẹn thời gian thực từ quầy lễ tân &amp; Chatbot Zalo OA trên Cloud Firestore, kiểm soát hoa hồng thợ và phân tích kinh doanh bằng Trợ lý AI.
             </p>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-xs text-white/75">
-              <span>Lịch biểu theo thợ</span>
+              <span>Cloud Firestore Realtime</span>
               <span aria-hidden="true">·</span>
               <span>CRM Zalo OA</span>
               <span aria-hidden="true">·</span>
@@ -101,16 +159,99 @@ export function LoginPage({ onDemoLogin, onFirebaseSuccess }: LoginPageProps) {
 
       {/* Right login & quick demo panel */}
       <div className="flex-1 flex items-center justify-center p-6 sm:p-10 lg:p-16">
-        <div className="w-full max-w-md space-y-8">
+        <div className="w-full max-w-md space-y-6">
           <div>
             <h2 className="font-display text-3xl font-semibold text-[#1C1917]">
               Đăng nhập hệ thống
             </h2>
             <p className="mt-1.5 text-sm text-[#6B6258]">
               {isFirebaseReady
-                ? 'Đã phát hiện cấu hình Firebase. Đăng nhập bằng tài khoản nhân viên hoặc dùng thử chế độ Demo.'
-                : 'Chưa cấu hình biến môi trường Firebase — bạn có thể trải nghiệm đầy đủ tính năng ngay với chế độ Demo.'}
+                ? 'Đã kết nối Firebase Firestore. Đăng nhập bằng Google để đồng bộ dữ liệu thực hoặc dùng thử chế độ Demo.'
+                : 'Chưa cấu hình Firebase — trải nghiệm đầy đủ tính năng ngay với chế độ Demo.'}
             </p>
+          </div>
+
+          {/* Primary Firebase Google Sign-In */}
+          <div className="rounded-xl border border-[#E6DFD5] bg-white p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-semibold text-[#1C1917]">
+                Kết nối Cloud Firestore trực tiếp
+              </span>
+              <span className="text-xs font-medium text-[#1B5E4E]">Firebase Auth</span>
+            </div>
+
+            <button
+              type="button"
+              disabled={googleLoading || !isFirebaseReady}
+              onClick={handleGoogleSignIn}
+              className="flex w-full items-center justify-center gap-2.5 rounded-lg bg-[#1B5E4E] px-4 py-3 text-sm font-medium text-white hover:bg-[#154B3E] disabled:opacity-50 transition-colors"
+            >
+              <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27c3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10c5.35 0 9.25-3.67 9.25-9.09c0-1.15-.15-1.81-.15-1.81Z"
+                />
+              </svg>
+              <span>
+                {googleLoading
+                  ? 'Đang mở xác thực Google...'
+                  : 'Đăng nhập bằng Google (Firebase Live)'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowEmailForm((prev) => !prev)}
+              className="text-xs font-medium text-[#6B6258] hover:text-[#1C1917] underline underline-offset-2"
+            >
+              {showEmailForm ? 'Ẩn đăng nhập Email/Mật khẩu' : 'Đăng nhập bằng Email & Mật khẩu'}
+            </button>
+
+            {showEmailForm && (
+              <form onSubmit={handleEmailSignIn} className="space-y-3 pt-2 border-t border-[#F1ECE4]">
+                <div className="relative">
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C8276]" />
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="quanly@lunasalon.vn"
+                    className="w-full rounded-lg border border-[#DDD5CA] bg-[#FAF8F5] pl-10 pr-4 py-2 text-sm focus:border-[#1B5E4E] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div className="relative">
+                  <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C8276]" />
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full rounded-lg border border-[#DDD5CA] bg-[#FAF8F5] pl-10 pr-4 py-2 text-sm focus:border-[#1B5E4E] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#1C1917] bg-[#1C1917] px-4 py-2 text-xs font-medium text-white hover:bg-[#332E2A] disabled:opacity-50"
+                >
+                  <span>{loading ? 'Đang xác thực...' : 'Đăng nhập bằng Email'}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </form>
+            )}
+          </div>
+
+          {displayError && (
+            <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#991B1B] leading-relaxed">
+              {displayError}
+            </div>
+          )}
+
+          {/* Divider */}
+          <div className="relative flex items-center">
+            <div className="flex-grow border-t border-[#E6DFD5]" />
+            <span className="mx-3 text-xs text-[#8C8276]">Hoặc trải nghiệm nhanh không cần đăng nhập</span>
+            <div className="flex-grow border-t border-[#E6DFD5]" />
           </div>
 
           {/* Quick Demo Access */}
@@ -125,7 +266,7 @@ export function LoginPage({ onDemoLogin, onFirebaseSuccess }: LoginPageProps) {
               <button
                 type="button"
                 onClick={() => onDemoLogin('manager')}
-                className="flex items-center justify-center gap-2 rounded-lg bg-[#1B5E4E] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#154B3E] transition-colors whitespace-nowrap"
+                className="flex items-center justify-center gap-2 rounded-lg border border-[#1B5E4E] bg-[#F0F7F5] px-4 py-2.5 text-sm font-medium text-[#1B5E4E] hover:bg-[#E1EFEA] transition-colors whitespace-nowrap"
               >
                 <ShieldCheck className="h-4 w-4 shrink-0" />
                 <span>Chủ tiệm (Manager)</span>
@@ -139,71 +280,11 @@ export function LoginPage({ onDemoLogin, onFirebaseSuccess }: LoginPageProps) {
                 <span>Lễ tân (Reception)</span>
               </button>
             </div>
-            <p className="text-xs text-[#6B6258] leading-relaxed">
-              Có sẵn 8 dịch vụ Nail &amp; Hair, 4 kỹ thuật viên, 6 hồ sơ khách hàng và lịch hẹn đặt qua Zalo OA.
-            </p>
           </div>
-
-          {/* Divider */}
-          <div className="relative flex items-center">
-            <div className="flex-grow border-t border-[#E6DFD5]" />
-            <span className="mx-3 text-xs text-[#8C8276]">Hoặc đăng nhập Firebase Auth</span>
-            <div className="flex-grow border-t border-[#E6DFD5]" />
-          </div>
-
-          {/* Email / Password Form */}
-          <form onSubmit={handleEmailSignIn} className="space-y-4">
-            <div>
-              <label className="block text-xs font-medium text-[#44403C] mb-1.5">
-                Email quản trị / lễ tân
-              </label>
-              <div className="relative">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C8276]" />
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="quanly@lunasalon.vn"
-                  className="w-full rounded-lg border border-[#DDD5CA] bg-white pl-10 pr-4 py-2.5 text-sm focus:border-[#1B5E4E] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-[#44403C] mb-1.5">
-                Mật khẩu
-              </label>
-              <div className="relative">
-                <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C8276]" />
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full rounded-lg border border-[#DDD5CA] bg-white pl-10 pr-4 py-2.5 text-sm focus:border-[#1B5E4E] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            {error && (
-              <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#991B1B]">
-                {error}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#1C1917] bg-[#1C1917] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#332E2A] disabled:opacity-50 transition-colors"
-            >
-              <span>{loading ? 'Đang xác thực...' : 'Đăng nhập bằng Email'}</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          </form>
 
           <div className="flex items-center gap-2 text-xs text-[#8C8276]">
             <Sparkles className="h-3.5 w-3.5 text-[#B89352] shrink-0" />
-            <span>Cấu trúc Firestore chuẩn hóa sẵn sàng cho Chatbot Zalo OA &amp; Vercel.</span>
+            <span>Đã cấu trúc Firestore &amp; Security Rules sẵn sàng cho Chatbot Zalo OA.</span>
           </div>
         </div>
       </div>
