@@ -1,0 +1,6 @@
+{
+  "name": "LUNA Nail & Hair Studio",
+  "description": "Hệ thống quản lý toàn diện cho cửa hàng Nail & Hair Salon, đồng bộ Firebase & Zalo OA Chatbot cùng Trợ lý AI Quản trị.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
